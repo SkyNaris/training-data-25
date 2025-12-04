@@ -1,21 +1,10 @@
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.TreeSet;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 /**
  * Клас BasicDataOperationUsingSet реалізує операції з множиною TreeSet для String.
- * 
- * <p>Методи класу:</p>
- * <ul>
- *   <li>{@link #executeDataAnalysis()} - Запускає аналіз даних.</li>
- *   <li>{@link #performArraySorting()} - Упорядковує масив String.</li>
- *   <li>{@link #findInArray()} - Пошук значення в масиві String.</li>
- *   <li>{@link #locateMinMaxInArray()} - Знаходить граничні значення в масиві.</li>
- *   <li>{@link #findInSet()} - Пошук значення в множині String.</li>
- *   <li>{@link #locateMinMaxInSet()} - Знаходить мінімальне і максимальне значення в множині.</li>
- *   <li>{@link #analyzeArrayAndSet()} - Аналізує елементи масиву та множини.</li>
- * </ul>
  */
 public class BasicDataOperationUsingSet {
     String stringValueToSearch;
@@ -24,8 +13,7 @@ public class BasicDataOperationUsingSet {
 
     /**
      * Конструктор, який iнiцiалiзує об'єкт з готовими даними.
-     * 
-     * @param stringValueToSearch Значення для пошуку
+     * * @param stringValueToSearch Значення для пошуку
      * @param dateTimeArray Масив String
      */
     BasicDataOperationUsingSet(String stringValueToSearch, String[] dateTimeArray) {
@@ -36,11 +24,9 @@ public class BasicDataOperationUsingSet {
     
     /**
      * Запускає комплексний аналіз даних з використанням множини TreeSet.
-     * 
-     * Метод завантажує дані, виконує операції з множиною та масивом String.
      */
     public void executeDataAnalysis() {
-        // спочатку аналізуємо множину дати та часу
+        // спочатку аналізуємо множину
         findInSet();
         locateMinMaxInSet();
         analyzeArrayAndSet();
@@ -59,24 +45,28 @@ public class BasicDataOperationUsingSet {
     }
 
     /**
-     * Упорядковує масив об'єктів String за зростанням.
-     * Фіксує та виводить тривалість операції сортування в наносекундах.
+     * Упорядковує масив об'єктів String за зростанням за допомогою Stream API.
      */
     private void performArraySorting() {
         long timeStart = System.nanoTime();
 
-        Arrays.sort(dateTimeArray);
+        dateTimeArray = Arrays.stream(dateTimeArray)
+                              .sorted()
+                              .toArray(String[]::new);
 
         PerformanceTracker.displayOperationTime(timeStart, "упорядкування масиву дати i часу");
     }
 
     /**
-     * Здійснює пошук конкретного значення в масиві дати та часу.
+     * Здійснює пошук конкретного значення в масиві за допомогою Stream API.
      */
     private void findInArray() {
         long timeStart = System.nanoTime();
 
-        int position = Arrays.binarySearch(this.dateTimeArray, stringValueToSearch);
+        int position = IntStream.range(0, dateTimeArray.length)
+                .filter(i -> stringValueToSearch.equals(dateTimeArray[i]))
+                .findFirst()
+                .orElse(-1);
 
         PerformanceTracker.displayOperationTime(timeStart, "пошук елемента в масивi дати i часу");
 
@@ -88,7 +78,7 @@ public class BasicDataOperationUsingSet {
     }
 
     /**
-     * Визначає найменше та найбільше значення в масиві String.
+     * Визначає найменше та найбільше значення в масиві за допомогою Stream API.
      */
     private void locateMinMaxInArray() {
         if (dateTimeArray == null || dateTimeArray.length == 0) {
@@ -98,17 +88,13 @@ public class BasicDataOperationUsingSet {
 
         long timeStart = System.nanoTime();
 
-        String minValue = dateTimeArray[0];
-        String maxValue = dateTimeArray[0];
+        String minValue = Arrays.stream(dateTimeArray)
+                                  .min(String::compareTo)
+                                  .orElse(null);
 
-        for (String currentDateTime : dateTimeArray) {
-            if (stringValueToSearch.compareTo(minValue) < 0) {
-                minValue = currentDateTime;
-            }
-            if (stringValueToSearch.compareTo(maxValue) > 0) {
-                maxValue = currentDateTime;
-            }
-        }
+        String maxValue = Arrays.stream(dateTimeArray)
+                                  .max(String::compareTo)
+                                  .orElse(null);
 
         PerformanceTracker.displayOperationTime(timeStart, "визначення мiнiмальної i максимальної дати в масивi");
 
@@ -117,12 +103,13 @@ public class BasicDataOperationUsingSet {
     }
 
     /**
-     * Здійснює пошук конкретного значення в множині дати та часу.
+     * Здійснює пошук конкретного значення в множині за допомогою Stream API.
      */
     private void findInSet() {
         long timeStart = System.nanoTime();
 
-        boolean elementExists = this.dateTimeSet.contains(stringValueToSearch);
+        boolean elementExists = dateTimeSet.stream()
+                .anyMatch(dateTime -> dateTime.equals(stringValueToSearch));
 
         PerformanceTracker.displayOperationTime(timeStart, "пошук елемента в TreeSet дати i часу");
 
@@ -134,7 +121,7 @@ public class BasicDataOperationUsingSet {
     }
 
     /**
-     * Визначає найменше та найбільше значення в множині String.
+     * Визначає найменше та найбільше значення в множині за допомогою Stream API.
      */
     private void locateMinMaxInSet() {
         if (dateTimeSet == null || dateTimeSet.isEmpty()) {
@@ -144,8 +131,13 @@ public class BasicDataOperationUsingSet {
 
         long timeStart = System.nanoTime();
 
-        String minValue = Collections.min(dateTimeSet);
-        String maxValue = Collections.max(dateTimeSet);
+        String minValue = dateTimeSet.stream()
+                .min(String::compareTo)
+                .orElse(null);
+       
+        String maxValue = dateTimeSet.stream()
+                .max(String::compareTo)
+                .orElse(null);
 
         PerformanceTracker.displayOperationTime(timeStart, "визначення мiнiмальної i максимальної дати в TreeSet");
 
@@ -154,19 +146,14 @@ public class BasicDataOperationUsingSet {
     }
 
     /**
-     * Аналізує та порівнює елементи масиву та множини.
+     * Аналізує та порівнює елементи масиву та множини за допомогою Stream API.
      */
     private void analyzeArrayAndSet() {
         System.out.println("Кiлькiсть елементiв в масивi: " + dateTimeArray.length);
         System.out.println("Кiлькiсть елементiв в TreeSet: " + dateTimeSet.size());
 
-        boolean allElementsPresent = true;
-        for (String dateTimeElement : dateTimeArray) {
-            if (!dateTimeSet.contains(dateTimeElement)) {
-                allElementsPresent = false;
-                break;
-            }
-        }
+        boolean allElementsPresent = Arrays.stream(dateTimeArray)
+                .allMatch(dateTimeSet::contains);
 
         if (allElementsPresent) {
             System.out.println("Всi елементи масиву наявні в TreeSet.");

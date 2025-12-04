@@ -1,22 +1,10 @@
 import java.util.Vector;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
-/**
- * Клас BasicDataOperationUsingList реалізує операції з колекціями типу Vector для даних String.
- * 
- * <p>Методи класу:</p>
- * <ul>
- *   <li>{@link #executeDataOperations()} - Виконує комплекс операцій з даними.</li>
- *   <li>{@link #performArraySorting()} - Упорядковує масив елементів String.</li>
- *   <li>{@link #findInArray()} - Здійснює пошук елемента в масиві String.</li>
- *   <li>{@link #locateMinMaxInArray()} - Визначає найменше і найбільше значення в масиві.</li>
- *   <li>{@link #sortList()} - Сортує колекцію List з String.</li>
- *   <li>{@link #findInList()} - Пошук конкретного значення в списку.</li>
- *   <li>{@link #locateMinMaxInList()} - Пошук мінімального і максимального значення в списку.</li>
- * </ul>
- */
+
 public class BasicDataOperationUsingList {
     private String stringValueToSearch;
     private String[] dateTimeArray;
@@ -24,9 +12,8 @@ public class BasicDataOperationUsingList {
 
     /**
      * Конструктор, який iнiцiалiзує об'єкт з готовими даними.
-     * 
-     * @param stringValueToSearch Значення для пошуку
-     * @param dateTimeArray Масив String
+     * * @param stringValueToSearch 
+     * @param dateTimeArray 
      */
     BasicDataOperationUsingList(String stringValueToSearch, String[] dateTimeArray) {
         this.stringValueToSearch = stringValueToSearch;
@@ -34,14 +21,8 @@ public class BasicDataOperationUsingList {
         this.dateTimeList = new Vector<>(Arrays.asList(dateTimeArray));
     }
     
-    /**
-     * Виконує комплексні операції з структурами даних.
-     * 
-     * Метод завантажує масив і список об'єктів String, 
-     * здійснює сортування та пошукові операції.
-     */
+   
     public void executeDataOperations() {
-        // спочатку працюємо з колекцією List
         findInList();
         locateMinMaxInList();
         
@@ -50,7 +31,6 @@ public class BasicDataOperationUsingList {
         findInList();
         locateMinMaxInList();
 
-        // потім обробляємо масив дати та часу
         findInArray();
         locateMinMaxInArray();
 
@@ -59,29 +39,30 @@ public class BasicDataOperationUsingList {
         findInArray();
         locateMinMaxInArray();
 
-        // зберігаємо відсортований масив до окремого файлу
+    
         DataFileHandler.writeArrayToFile(dateTimeArray, BasicDataOperation.PATH_TO_DATA_FILE + ".sorted");
     }
 
-    /**
-     * Упорядковує масив об'єктів String за зростанням.
-     * Фіксує та виводить тривалість операції сортування в наносекундах.
-     */
+   
     void performArraySorting() {
         long timeStart = System.nanoTime();
 
-        Arrays.sort(dateTimeArray);
+        dateTimeArray = Arrays.stream(dateTimeArray)
+                              .sorted()
+                              .toArray(String[]::new);
 
         PerformanceTracker.displayOperationTime(timeStart, "упорядкування масиву дати i часу");
     }
 
-    /**
-     * Здійснює пошук конкретного значення в масиві дати та часу.
-     */
+   
+    
     void findInArray() {
         long timeStart = System.nanoTime();
 
-        int position = Arrays.binarySearch(this.dateTimeArray, stringValueToSearch);
+        int position = IntStream.range(0, dateTimeArray.length)
+                .filter(i -> stringValueToSearch.equals(dateTimeArray[i]))
+                .findFirst()
+                .orElse(-1);
 
         PerformanceTracker.displayOperationTime(timeStart, "пошук елемента в масивi дати i часу");
 
@@ -92,9 +73,7 @@ public class BasicDataOperationUsingList {
         }
     }
 
-    /**
-     * Визначає найменше та найбільше значення в масиві дати та часу.
-     */
+   
     void locateMinMaxInArray() {
         if (dateTimeArray == null || dateTimeArray.length == 0) {
             System.out.println("Масив є пустим або не ініціалізованим.");
@@ -103,17 +82,13 @@ public class BasicDataOperationUsingList {
 
         long timeStart = System.nanoTime();
 
-        String minValue = dateTimeArray[0];
-        String maxValue = dateTimeArray[0];
+        String minValue = Arrays.stream(dateTimeArray)
+                                  .min(String::compareTo)
+                                  .orElse(null);
 
-        for (String currentDateTime : dateTimeArray) {
-            if (stringValueToSearch.compareTo(minValue) < 0) {
-                minValue = currentDateTime;
-            }
-            if (stringValueToSearch.compareTo(maxValue) > 0) {
-                maxValue = currentDateTime;
-            }
-        }
+        String maxValue = Arrays.stream(dateTimeArray)
+                                  .max(String::compareTo)
+                                  .orElse(null);
 
         PerformanceTracker.displayOperationTime(timeStart, "визначення мiнiмальної i максимальної дати в масивi");
 
@@ -121,13 +96,14 @@ public class BasicDataOperationUsingList {
         System.out.println("Найбільше значення в масивi: " + maxValue);
     }
 
-    /**
-     * Шукає конкретне значення дати та часу в колекції Vector.
-     */
+
     void findInList() {
         long timeStart = System.nanoTime();
 
-        int position = Collections.binarySearch(this.dateTimeList, stringValueToSearch);
+        int position = IntStream.range(0, dateTimeList.size())
+            .filter(i -> stringValueToSearch.equals(dateTimeList.get(i)))
+            .findFirst()
+            .orElse(-1);
 
         PerformanceTracker.displayOperationTime(timeStart, "пошук елемента в List дати i часу");        
 
@@ -138,9 +114,7 @@ public class BasicDataOperationUsingList {
         }
     }
 
-    /**
-     * Визначає найменше і найбільше значення в колекції Vector з датами.
-     */
+    
     void locateMinMaxInList() {
         if (dateTimeList == null || dateTimeList.isEmpty()) {
             System.out.println("Колекція Vector є пустою або не ініціалізованою.");
@@ -149,8 +123,13 @@ public class BasicDataOperationUsingList {
 
         long timeStart = System.nanoTime();
 
-        String minValue = Collections.min(dateTimeList);
-        String maxValue = Collections.max(dateTimeList);
+        String minValue = dateTimeList.stream()
+                .min(String::compareTo)
+                .orElse(null);
+       
+        String maxValue = dateTimeList.stream()
+                .max(String::compareTo)
+                .orElse(null);
 
         PerformanceTracker.displayOperationTime(timeStart, "визначення мiнiмальної i максимальної дати в List");
 
@@ -158,14 +137,13 @@ public class BasicDataOperationUsingList {
         System.out.println("Найбільше значення в List: " + maxValue);
     }
 
-    /**
-     * Упорядковує колекцію List з об'єктами String за зростанням.
-     * Відстежує та виводить час виконання операції сортування.
-     */
+   
     void sortList() {
         long timeStart = System.nanoTime();
 
-        Collections.sort(dateTimeList);
+        dateTimeList = dateTimeList.stream()
+                       .sorted()
+                       .collect(Collectors.toCollection(Vector::new));
 
         PerformanceTracker.displayOperationTime(timeStart, "упорядкування Vector дати i часу");
     }
