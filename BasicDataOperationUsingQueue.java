@@ -1,168 +1,32 @@
 import java.util.Arrays;
-import java.util.PriorityQueue;
-import java.util.Queue;
-import java.util.stream.IntStream;
+import java.util.PriorityQueue; // Варіант: PriorityQueue
 
-/**
- * Клас BasicDataOperationUsingQueue реалізує роботу з колекціями типу Queue для String.
- */
 public class BasicDataOperationUsingQueue {
-    private String stringValueToSearch;
-    private String[] dateTimeArray; // Ім'я змінної залишено для сумісності
-    private Queue<String> dateTimeQueue;
+    private String valueToSearch;
+    private PriorityQueue<String> stringQueue;
 
-    /**
-     * Конструктор, який iнiцiалiзує об'єкт з готовими даними.
-     * * @param stringValueToSearch Значення для пошуку
-     * @param dateTimeArray Масив String
-     */
-    BasicDataOperationUsingQueue(String stringValueToSearch, String[] dateTimeArray) {
-        this.stringValueToSearch = stringValueToSearch;
-        this.dateTimeArray = dateTimeArray;
-        // Використовуємо PriorityQueue для String
-        this.dateTimeQueue = new PriorityQueue<>(Arrays.asList(dateTimeArray));
+    public BasicDataOperationUsingQueue(String valueToSearch, String[] stringArray) {
+        this.valueToSearch = valueToSearch;
+        // Ініціалізація PriorityQueue
+        this.stringQueue = new PriorityQueue<>(Arrays.asList(stringArray));
     }
-    
-    /**
-     * Запускає комплексну обробку даних з використанням черги.
-     */
+
     public void runDataProcessing() {
-        // спочатку обробляємо чергу
-        findInQueue();
-        locateMinMaxInQueue();
-        performQueueOperations();
-
-        // потім працюємо з масивом
-        findInArray();
-        locateMinMaxInArray();
-
-        performArraySorting();
-
-        findInArray();
-        locateMinMaxInArray();
-
-        // зберігаємо відсортований масив до файлу
-        DataFileHandler.writeArrayToFile(dateTimeArray, BasicDataOperation.PATH_TO_DATA_FILE + ".sorted");
-    }
-
-    /**
-     * Сортує масив об'єктiв String за допомогою Stream API.
-     */
-    private void performArraySorting() {
-        long timeStart = System.nanoTime();
+        // 1. Пошук елемента (Stream API - п. 2.5.3)
+        long start = System.nanoTime();
+        boolean elementExists = stringQueue.stream()
+                .anyMatch(s -> s.equals(valueToSearch));
+        PerformanceTracker.track("пошук елемента в PriorityQueue", start);
         
-        dateTimeArray = Arrays.stream(dateTimeArray)
-                              .sorted()
-                              .toArray(String[]::new);
-                              
-        PerformanceTracker.displayOperationTime(timeStart, "упорядкування масиву рядків");
-    }
+        if (elementExists) System.out.println("Елемент '" + valueToSearch + "' знайдено в Queue");
 
-    /**
-     * Здійснює пошук конкретного значення в масиві за допомогою Stream API.
-     */
-    private void findInArray() {
-        long timeStart = System.nanoTime();
+        // 2. Мін/Макс (Stream API - п. 2.5.3)
+        start = System.nanoTime();
+        String minValue = stringQueue.stream().min(String::compareTo).orElse(null);
+        String maxValue = stringQueue.stream().max(String::compareTo).orElse(null);
+        PerformanceTracker.track("визначення мін. і макс. в PriorityQueue", start);
         
-        int position = IntStream.range(0, dateTimeArray.length)
-                .filter(i -> stringValueToSearch.equals(dateTimeArray[i]))
-                .findFirst()
-                .orElse(-1);
-        
-        PerformanceTracker.displayOperationTime(timeStart, "пошук елемента в масивi рядків");
-
-        if (position >= 0) {
-            System.out.println("Елемент '" + stringValueToSearch + "' знайдено в масивi за позицією: " + position);
-        } else {
-            System.out.println("Елемент '" + stringValueToSearch + "' відсутній в масиві.");
-        }
-    }
-
-    /**
-     * Визначає найменше та найбільше значення в масиві String за допомогою Stream API.
-     */
-    private void locateMinMaxInArray() {
-        if (dateTimeArray == null || dateTimeArray.length == 0) {
-            System.out.println("Масив є пустим або не ініціалізованим.");
-            return;
-        }
-
-        long timeStart = System.nanoTime();
-
-        String minValue = Arrays.stream(dateTimeArray)
-                                .min(String::compareTo)
-                                .orElse(null);
-
-        String maxValue = Arrays.stream(dateTimeArray)
-                                .max(String::compareTo)
-                                .orElse(null);
-
-        PerformanceTracker.displayOperationTime(timeStart, "визначення мiнiмального i максимального рядка в масивi");
-
-        System.out.println("Найменше значення в масивi: " + minValue);
-        System.out.println("Найбільше значення в масивi: " + maxValue);
-    }
-
-    /**
-     * Здійснює пошук конкретного значення в черзі за допомогою Stream API.
-     */
-    private void findInQueue() {
-        long timeStart = System.nanoTime();
-
-        boolean elementExists = dateTimeQueue.stream()
-            .anyMatch(element -> element.equals(stringValueToSearch));
-
-        PerformanceTracker.displayOperationTime(timeStart, "пошук елемента в Queue рядків");
-
-        if (elementExists) {
-            System.out.println("Елемент '" + stringValueToSearch + "' знайдено в Queue");
-        } else {
-            System.out.println("Елемент '" + stringValueToSearch + "' відсутній в Queue.");
-        }
-    }
-
-    /**
-     * Визначає найменше та найбільше значення в черзі String за допомогою Stream API.
-     */
-    private void locateMinMaxInQueue() {
-        if (dateTimeQueue == null || dateTimeQueue.isEmpty()) {
-            System.out.println("Черга є пустою або не ініціалізованою.");
-            return;
-        }
-
-        long timeStart = System.nanoTime();
-
-        String minValue = dateTimeQueue.stream()
-                .min(String::compareTo)
-                .orElse(null);
-        
-        String maxValue = dateTimeQueue.stream()
-                .max(String::compareTo)
-                .orElse(null);
-
-        PerformanceTracker.displayOperationTime(timeStart, "визначення мiнiмального i максимального рядка в Queue");
-
         System.out.println("Найменше значення в Queue: " + minValue);
         System.out.println("Найбільше значення в Queue: " + maxValue);
-    }
-
-    /**
-     * Виконує операції peek і poll з чергою.
-     */
-    private void performQueueOperations() {
-        if (dateTimeQueue == null || dateTimeQueue.isEmpty()) {
-            System.out.println("Черга є пустою або не ініціалізованою.");
-            return;
-        }
-
-        // PriorityQueue в Java впорядковує елементи, тому peek поверне найменший елемент (за алфавітом)
-        String headElement = dateTimeQueue.peek();
-        System.out.println("Головний елемент черги (peek): " + headElement);
-
-        headElement = dateTimeQueue.poll();
-        System.out.println("Видалений елемент черги (poll): " + headElement);
-
-        headElement = dateTimeQueue.peek();
-        System.out.println("Новий головний елемент черги: " + headElement);
     }
 }
