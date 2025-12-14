@@ -1,44 +1,29 @@
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * ІНДЗ: Використання Java Record та Comparator.
+ * Варіант: Gerbil (піщанка).
+ */
 public class BasicDataOperationUsingMap {
     
-    // Внутрішній клас Gerbil (згідно з варіантом)
-    static class Gerbil implements Comparable<Gerbil> {
-        private final String nickname;
-        private final int food;
+    // ==========================================
+    // 1. JAVA RECORD (Замість звичайного класу)
+    // ==========================================
+    // Record автоматично створює конструктор, equals(), hashCode(), toString() та геттери.
+    // Тіло рекорду залишаємо порожнім, як вимагає завдання.
+    public record Gerbil(String nickname, int food) {}
 
-        public Gerbil(String nickname, int food) {
-            this.nickname = nickname;
-            this.food = food;
-        }
-
-        // Сортування: 1. Кличка, 2. Їжа
-        @Override
-        public int compareTo(Gerbil other) {
-            int res = this.nickname.compareTo(other.nickname);
-            if (res != 0) return res;
-            return Integer.compare(this.food, other.food);
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) return true;
-            if (o == null || getClass() != o.getClass()) return false;
-            Gerbil gerbil = (Gerbil) o;
-            return food == gerbil.food && Objects.equals(nickname, gerbil.nickname);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(nickname, food);
-        }
-
-        @Override
-        public String toString() {
-            return "Gerbil{nickname='" + nickname + "', food=" + food + "}";
-        }
-    }
+    // ==========================================
+    // 2. COMPARATOR (Для сортування)
+    // ==========================================
+    // Оскільки тіло рекорду порожнє і ми не імплементуємо Comparable,
+    // створюємо окремий компаратор згідно з варіантом:
+    // 1. Кличка (nickname) - за зростанням.
+    // 2. Їжа (food) - за зростанням.
+    private static final Comparator<Gerbil> GERBIL_COMPARATOR = 
+            Comparator.comparing(Gerbil::nickname)
+                      .thenComparingInt(Gerbil::food);
 
     // Константи для тестування
     private final Gerbil KEY_TO_SEARCH = new Gerbil("Бісквіт", 12);
@@ -51,20 +36,23 @@ public class BasicDataOperationUsingMap {
 
     public BasicDataOperationUsingMap() {
         this.hashMap = new HashMap<>();
-        this.treeMap = new TreeMap<>();
+        // Важливо: TreeMap тепер обов'язково потребує компаратор, 
+        // бо наш Record не імплементує Comparable
+        this.treeMap = new TreeMap<>(GERBIL_COMPARATOR); 
+        
         fillMap(hashMap);
         fillMap(treeMap);
     }
 
     public void executeDataOperations() {
-        System.out.println("========= Операції з HashMap =========");
+        System.out.println("========= Операції з HashMap (Record) =========");
         performMapOperations(hashMap, "HashMap");
 
-        System.out.println("\n========= Операції з TreeMap =========");
+        System.out.println("\n========= Операції з TreeMap (Record) =========");
         performMapOperations(treeMap, "TreeMap");
     }
 
-    // Універсальний метод для виконання операцій (щоб не дублювати код)
+    // Універсальний метод для виконання операцій
     private void performMapOperations(Map<Gerbil, String> map, String mapType) {
         // 1. Пошук за ключем
         long start = System.nanoTime();
@@ -72,7 +60,7 @@ public class BasicDataOperationUsingMap {
         PerformanceTracker.track("пошук за ключем в " + mapType, start);
         if (foundKey) System.out.println("Ключ знайдено: " + KEY_TO_SEARCH);
 
-        // 2. Пошук за значенням (Stream API - п. 3.5)
+        // 2. Пошук за значенням (Stream API)
         start = System.nanoTime();
         Optional<Map.Entry<Gerbil, String>> foundEntry = map.entrySet().stream()
                 .filter(e -> e.getValue().equals(VALUE_TO_SEARCH))
@@ -80,22 +68,23 @@ public class BasicDataOperationUsingMap {
         PerformanceTracker.track("пошук за значенням в " + mapType, start);
         foundEntry.ifPresent(e -> System.out.println("Знайдено за значенням: " + e.getKey()));
 
-        // 3. Виведення на екран (Stream API - п. 3.3)
+        // 3. Виведення на екран
         System.out.println("--- Вміст " + mapType + " ---");
         map.forEach((k, v) -> System.out.println("  " + k + " -> " + v));
 
-        // 4. Сортування (тільки для HashMap, бо TreeMap і так сортована)
+        // 4. Сортування (тільки для HashMap)
         if (map instanceof HashMap) {
             start = System.nanoTime();
-            // Сортуємо стрімом і збираємо в LinkedHashMap для збереження порядку
+            // Використовуємо наш GERBIL_COMPARATOR для сортування ключів
             Map<Gerbil, String> sorted = map.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
+                .sorted(Map.Entry.comparingByKey(GERBIL_COMPARATOR)) 
                 .collect(Collectors.toMap(
                     Map.Entry::getKey, 
                     Map.Entry::getValue, 
                     (e1, e2) -> e1, 
                     LinkedHashMap::new));
             PerformanceTracker.track("сортування " + mapType + " за ключами", start);
+            
             System.out.println("--- Відсортований HashMap ---");
             sorted.forEach((k, v) -> System.out.println("  " + k + " -> " + v));
         }
@@ -110,17 +99,16 @@ public class BasicDataOperationUsingMap {
         map.remove(KEY_TO_SEARCH);
         PerformanceTracker.track("видалення за ключем з " + mapType, start);
 
-        // 7. Видалення за значенням (Stream API - п. 3.2)
+        // 7. Видалення за значенням (Stream API)
         start = System.nanoTime();
         List<Gerbil> keysToRemove = map.entrySet().stream()
                 .filter(e -> e.getValue().equals(VALUE_TO_SEARCH))
-                .map(Map.Entry::getKey)
+                .map(Map.Entry::getKey) // Record.nickname() не потрібен тут, беремо весь ключ
                 .collect(Collectors.toList());
         keysToRemove.forEach(map::remove);
         PerformanceTracker.track("видалення за значенням з " + mapType, start);
     }
     
-    // Метод заповнення даними (з вашого варіанту)
     private void fillMap(Map<Gerbil, String> map) {
         map.put(new Gerbil("Apaxic", 15), "Олег");
         map.put(new Gerbil("Бісквіт", 12), "Анна");
